@@ -1,0 +1,4 @@
+interface:
+  display_name: "just-dev"
+  short_description: "Choose a coding workflow and verify what changed"
+  default_prompt: "Use $dev to choose a workflow for this task and verify the outcome."
