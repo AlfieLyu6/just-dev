@@ -34,10 +34,10 @@ python3 scripts/install.py --project /path/to/project
 
 ### 从 GitHub 安装
 
-在目标项目目录里运行，把 `OWNER` 换成托管此仓库的 GitHub 账号或组织名。[Skills CLI](https://github.com/vercel-labs/skills) 需要 Node.js 和网络连接。
+在目标项目目录里运行以下命令。[Skills CLI](https://github.com/vercel-labs/skills) 需要 Node.js 和网络连接。
 
 ```sh
-npx skills add OWNER/just-dev --skill dev -a codex
+npx skills add AlfieLyu6/just-dev --skill dev -a codex
 ```
 
 在 Codex 中打开目标项目并选择 `$dev`。如果列表里还没有它，请新开会话并核对安装路径。显式写出 `$dev` 最直接，省略时能否自动选中取决于宿主和任务描述。

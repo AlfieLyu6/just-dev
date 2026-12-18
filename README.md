@@ -34,10 +34,10 @@ For a user-wide copy, run `python3 scripts/install.py --user` instead. The insta
 
 ### From GitHub
 
-From the target project, replace `OWNER` with the GitHub account or organization hosting this repository. The [Skills CLI](https://github.com/vercel-labs/skills) needs Node.js and network access.
+Run this command from the target project. The [Skills CLI](https://github.com/vercel-labs/skills) needs Node.js and network access.
 
 ```sh
-npx skills add OWNER/just-dev --skill dev -a codex
+npx skills add AlfieLyu6/just-dev --skill dev -a codex
 ```
 
 Open the target project in Codex and select `$dev`. If it does not appear, start a fresh session and check the installation path. Explicit invocation is the clearest way to request this workflow. Automatic selection depends on the host and prompt.
