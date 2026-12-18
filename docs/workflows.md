@@ -1,6 +1,6 @@
 # How a task moves through just-dev
 
-Codex chooses a route from the requested outcome and the evidence it finds in the project.
+The agent chooses a route from the requested outcome and the evidence it finds in the project.
 
 ```mermaid
 flowchart TD

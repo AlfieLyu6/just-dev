@@ -16,6 +16,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "dev"
 FIXTURES = ROOT / "tests" / "scenarios"
 
+# Expected relative install paths, independently of the installer's routing.
+TARGETS = {
+    "codex": (".agents", ".agents"),
+    "claude-code": (".claude", ".claude"),
+    "cursor": (".agents", ".cursor"),
+    "opencode": (".agents", ".config/opencode"),
+    "github-copilot": (".github", ".copilot"),
+}
+
 
 def snapshot(path):
     return {p.relative_to(path): p.read_bytes() for p in path.rglob("*") if p.is_file()}
@@ -30,6 +39,9 @@ class Package(unittest.TestCase):
         self.assertEqual(meta["name"], SKILL.name)
         self.assertTrue(0 < len(meta["description"].strip()) <= 1024)
         self.assertTrue(body.strip())
+        for shared in SKILL.rglob("*.md"):
+            self.assertNotRegex(shared.read_text(encoding="utf-8"),
+                                r"(?<![\w/])[$@/](dev|grill-me)\b")
         ui = yaml.safe_load((SKILL / "agents/openai.yaml").read_text(encoding="utf-8"))
         self.assertIn("$" + meta["name"], ui["interface"]["default_prompt"])
         self.assertIn(len(ui["interface"]["short_description"]), range(25, 65))
@@ -37,6 +49,16 @@ class Package(unittest.TestCase):
         linked = {SKILL / p for p in re.findall(r"\]\((references/[^)]+)\)", body)}
         self.assertTrue(refs)
         self.assertEqual(refs, linked)
+
+    def test_bilingual_install_commands(self):
+        for page in ("README.md", "README.zh-CN.md"):
+            content = (ROOT / page).read_text(encoding="utf-8")
+            commands = re.findall(
+                r"^npx skills add AlfieLyu6/just-dev --skill dev -a ([\w-]+)$",
+                content, re.MULTILINE)
+            self.assertCountEqual(commands, list(TARGETS), page)
+            for project, user in TARGETS.values():
+                self.assertIn(f"`{project}/skills/dev` | `~/{user}/skills/dev`", content, page)
 
     def test_local_links_and_portability(self):
         pages = list(ROOT.glob("*.md"))
@@ -64,13 +86,50 @@ class Install(unittest.TestCase):
         self.home = Path(tmp.name).resolve()
         self.project = self.home / "sample project"
         self.project.mkdir()
-        self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
-                        CODEX_HOME=str(self.home / ".codex"))
+        self.env = dict(HOME=str(self.home), USERPROFILE=str(self.home),
+                        PATH=os.environ["PATH"], CODEX_HOME=str(self.home / ".codex"),
+                        DISABLE_TELEMETRY="1", NO_COLOR="1")
+        for key in ("SystemRoot", "TEMP", "TMP", "TMPDIR"):
+            if key in os.environ:
+                self.env[key] = os.environ[key]
 
     def run_installer(self, *args):
         return subprocess.run([sys.executable, "-B", str(ROOT / "scripts/install.py"), *args],
                               cwd=self.project, env=self.env, capture_output=True,
                               text=True, timeout=10)
+
+    def test_supported_agents_both_scopes(self):
+        for agent, (project_root, user_root) in TARGETS.items():
+            for scope, parent in [("--project", project_root), ("--user", user_root)]:
+                with self.subTest(agent=agent, scope=scope):
+                    root = self.home / agent / scope
+                    root.mkdir(parents=True)
+                    self.env.update(HOME=str(root), USERPROFILE=str(root))
+                    args = ["--agent", agent, scope]
+                    if scope == "--project":
+                        args.append(str(root))
+                    result = self.run_installer(*args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    dest = root / parent / "skills" / "dev"
+                    self.assertEqual(snapshot(dest), snapshot(SKILL))
+                    (dest / "SKILL.md").write_bytes(b"local changes")
+                    self.assertNotEqual(self.run_installer(*args).returncode, 0)
+                    self.assertEqual((dest / "SKILL.md").read_bytes(), b"local changes")
+
+    def test_opencode_custom_config_root(self):
+        config = self.home / "custom-config"
+        self.env["XDG_CONFIG_HOME"] = str(config)
+        result = self.run_installer("--user", "--agent", "opencode")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(snapshot(config / "opencode/skills/dev"), snapshot(SKILL))
+
+    def test_shared_project_copy_is_not_overwritten(self):
+        self.assertEqual(self.run_installer("--project", ".").returncode, 0)
+        before = snapshot(self.project)
+        for agent in ("opencode", "cursor", "unknown-agent"):
+            result = self.run_installer("--agent", agent, "--project", ".")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(snapshot(self.project), before)
 
     def test_project_install_and_refusal_to_overwrite(self):
         out = self.run_installer("--project", ".")

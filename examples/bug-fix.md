@@ -1,8 +1,8 @@
 # Fix a dropped boolean
 
-Use a [fresh sample](../tests/scenarios/README.md). Send this prompt in Codex.
+Use a [fresh sample](../tests/scenarios/README.md). Select the [dev skill for your agent](../README.md) and send this request.
 
-> $dev Fix the CLI so that --active no returns only inactive tasks. Preserve the behavior of yes and of omitting the flag.
+> Fix the CLI so that --active no returns only inactive tasks. Preserve the behavior of yes and of omitting the flag.
 
 On the original fixture, the two existing unit tests pass even though the CLI returns all four IDs for `no`. Look for a new failing test before the fix and a check of the real CLI after it. No business decision is missing.
 
